@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Exercise the compiled Tauri app with real pointer input, on a private display and bus.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" XDG_CACHE_HOME="$tmp/cache"
+export XDG_RUNTIME_DIR="$tmp" XDG_SESSION_TYPE=x11 GDK_BACKEND=x11
+export GTK_USE_PORTAL=0 GSETTINGS_BACKEND=memory GIO_USE_VFS=local
+unset WAYLAND_DISPLAY
+xvfb-run -a -s "-screen 0 1280x960x24" dbus-run-session -- bash -eu <<'TEST'
+bin="$PWD/src-tauri/target/release/md-view"
+state="$XDG_CONFIG_HOME/io.github.mdview.reader/workspace.json"
+test -x "$bin" || { echo "Build the release first" >&2; exit 1; }
+start() {
+    "$bin" "$@" &
+    pid=$!
+    win=$(timeout 50 xdotool search --sync --onlyvisible --class md-view | head -1)
+    xdotool windowfocus "$win"
+}
+quit() {
+    xdotool key ctrl+q
+    timeout 5 tail --pid="$pid" -f /dev/null
+    wait "$pid"
+}
+drag() {
+    xdotool mousemove "$1" "$2" mousedown 1 sleep .08 mousemove_relative 9 0 sleep .07 mousemove "$3" "$4" sleep .12 mouseup 1
+    sleep .35
+}
+check() {
+    python3 - "$state" "$1" <<'PY'
+from pathlib import Path
+import json, sys, time
+state, stage = sys.argv[1:]
+for _ in range(60):
+    try:
+        root = json.loads(Path(state).read_text())['workspace']['root']
+        tabs = lambda p: [Path(t).stem for t in p['tabs']]
+        if stage == 'forwarded':
+            assert tabs(root) == ['invalid','diagrams','notes and links']
+        elif stage == 'reordered':
+            assert tabs(root) == ['diagrams','notes and links','invalid']
+        elif stage == 'split':
+            assert root['kind'] == 'x' and .54 < root['ratio'] < .59
+            assert tabs(root['first']) == ['diagrams']
+            assert root['second']['kind'] == 'y'
+            assert tabs(root['second']['first']) == ['notes and links']
+            assert tabs(root['second']['second']) == ['invalid']
+        elif stage == 'merged':
+            assert tabs(root['first']) == ['diagrams','invalid']
+            assert tabs(root['second']) == ['notes and links']
+        print(stage, 'passed')
+        break
+    except (FileNotFoundError, KeyError, AssertionError):
+        time.sleep(.1)
+else:
+    sys.exit(f'{stage} failed. Last session {Path(state).read_text()}')
+PY
+}
+start tests/fixtures/invalid.md tests/fixtures/diagrams.md
+"$bin" "tests/fixtures/notes and links.md"
+check forwarded
+drag 120 145 490 145
+check reordered
+drag 300 145 1170 425
+drag 290 145 930 845
+drag 640 430 716 430
+check split
+quit
+cp "$state" "$state.saved"
+start
+timeout 8 xdotool search --sync --onlyvisible --name 'invalid.md' >/dev/null
+sleep .6
+cmp "$state" "$state.saved"
+echo "Workspace restored"
+drag 776 527 312 478
+check merged
+quit
+TEST
