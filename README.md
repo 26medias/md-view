@@ -1,25 +1,38 @@
 <p align="center">
-  <img src="src-tauri/icons/icon.png" width="96" alt="md-view">
+  <img src="src-tauri/icons/icon.png" width="100" alt="">
+  <img src="docs/wordmark.svg" width="289" alt="md-view">
 </p>
 
-<h1 align="center">md-view</h1>
+<h3 align="center">Open Markdown as easily as a PDF.</h3>
 
 <p align="center">
-  <strong>A Markdown reader for Linux with tabs, split panes and offline diagrams.</strong>
+  Double-click a .md file and start reading. Keep your editor open for code.
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> ·
-  <a href="#try-it">Try it</a> ·
-  <a href="#shortcuts">Shortcuts</a> ·
-  <a href="docs/diagrams.md">Diagram guide</a> ·
-  <a href="#development">Development</a> ·
-  <a href="LICENSE">MIT license</a>
+  <img src="docs/badges.svg" width="580" alt="Linux · Read-only · Tauri 2 · Mermaid and Graphviz · MIT">
+</p>
+
+<p align="center">
+  <strong><a href="#install">Install on Linux</a></strong> &nbsp; · &nbsp;
+  <a href="#try-it">Try the split view</a> &nbsp; · &nbsp;
+  <a href="docs/diagrams.md">Diagram guide</a> &nbsp; · &nbsp;
+  <a href="#shortcuts">Shortcuts</a>
 </p>
 
 ![Two files open side by side in md-view. The left pane shows Mermaid and Graphviz diagrams. The right pane shows a checklist, a table and highlighted Rust code.](docs/md-view.png)
 
-Double-click a `.md` file and it opens as a rendered tab. Drag a second tab to the edge of the page to compare two documents. When you reopen md-view, your tabs, pane sizes and reading positions come back.
+## Why md-view?
+
+If you open Markdown files all day, you know the routine. Drag a README into VS Code, switch to Preview, then do it again for the spec you wanted to compare it with.
+
+**md-view is a minimal, read-only Markdown viewer for Linux.** Set it as your default and each file opens in a new tab with headings, tables, code and diagrams already rendered. There’s no edit mode, so you can’t accidentally change the file.
+
+- **Keep the instructions in sight.** Put the setup guide beside the API reference. Drag a tab to any edge to split the view.
+- **Read the diagram, too.** Mermaid and Graphviz render offline. Click a diagram to see it up close.
+- **Pick up where you left off.** Close the window and come back tomorrow to the same tabs, splits and reading positions.
+
+The **13 MB** Linux release binary uses the system’s WebKitGTK and loads diagram engines on demand. [See measured memory use](#memory-use).
 
 ## Install
 
@@ -133,6 +146,17 @@ flowchart LR
 - [Workspace](src/workspace.ts) represents each split as two children and a size ratio. Each leaf holds an ordered tab group. Moving its last tab collapses the empty pane.
 - [Renderer](src/markdown.ts) uses markdown-it, Highlight.js and DOMPurify. It loads the diagram engines on demand and displays their SVG output as isolated images.
 - [Session](src/session.ts) queues saves and flushes pending changes on close. Rust replaces the session file atomically. Scroll offsets are in pixels, so changing the pane width can shift the visible paragraph.
+
+### Memory use
+
+Each pane renders its selected tab. Background tabs keep their file paths and reading positions, so you can keep a collection of documents open without rendering every page at once.
+
+| Reading session | Memory across md-view and WebKit |
+| --- | ---: |
+| [Reading notes](tests/fixtures/notes%20and%20links.md) open in one tab | 293 MiB |
+| [Mermaid and Graphviz](tests/fixtures/diagrams.md) visible in a second tab, notes in the background | 401 MiB |
+
+These are medians from three fresh launches of the release build on Ubuntu 24.04 with WebKitGTK 2.52.6 under Xvfb. Each sample sums proportional set size (PSS) from `/proc/*/smaps_rollup` for the app and its child processes five seconds after opening the file. The second sample includes both loaded diagram engines. Memory use varies with the document, graphics backend and desktop session.
 
 ## Development
 
