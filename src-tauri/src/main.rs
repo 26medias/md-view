@@ -96,6 +96,18 @@ async fn read_image(document: PathBuf, source: String) -> Result<String, String>
     ))
 }
 
+#[tauri::command]
+async fn open_directory(path: PathBuf) -> Result<(), String> {
+    if !path.is_absolute() || !is_document(&path) {
+        return Err("Expected an absolute Markdown path".into());
+    }
+    let directory = path
+        .parent()
+        .filter(|p| p.is_dir())
+        .ok_or("Folder not found")?;
+    tauri_plugin_opener::open_path(directory, None::<&str>).map_err(|e| e.to_string())
+}
+
 fn session_path(app: &AppHandle) -> Result<PathBuf, String> {
     app.path()
         .app_config_dir()
@@ -164,6 +176,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             resolve_files,
             read_document,
             read_image,
+            open_directory,
             load_session,
             save_session
         ])

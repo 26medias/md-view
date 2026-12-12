@@ -7,6 +7,14 @@ trap 'rm -rf "$tmp"' EXIT
 export XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" XDG_CACHE_HOME="$tmp/cache"
 export XDG_RUNTIME_DIR="$tmp" XDG_SESSION_TYPE=x11 GDK_BACKEND=x11
 export GTK_USE_PORTAL=0 GSETTINGS_BACKEND=memory GIO_USE_VFS=local
+# Capture the directory passed to the desktop opener without launching a file manager.
+mkdir -p "$tmp/bin"
+cat > "$tmp/bin/xdg-open" <<'OPEN'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$XDG_RUNTIME_DIR/opened"
+OPEN
+chmod +x "$tmp/bin/xdg-open"
+export PATH="$tmp/bin:$PATH"
 unset WAYLAND_DISPLAY
 xvfb-run -a -s "-screen 0 1280x960x24" dbus-run-session -- bash -eu <<'TEST'
 bin="$PWD/src-tauri/target/release/md-view"
@@ -27,6 +35,10 @@ drag() {
     xdotool mousemove "$1" "$2" mousedown 1 sleep .08 mousemove_relative 9 0 sleep .07 mousemove "$3" "$4" sleep .12 mouseup 1
     sleep .35
 }
+tab_action() {
+    # The tab bar begins at (70, 126) on this isolated display.
+    xdotool mousemove "$1" 145 click 3 sleep .2 mousemove "$(( $1 + 65 ))" "$((145 + $2))" click 1
+}
 check() {
     python3 - "$state" "$1" <<'PY'
 from pathlib import Path
@@ -46,6 +58,13 @@ for _ in range(60):
             assert root['second']['kind'] == 'y'
             assert tabs(root['second']['first']) == ['notes and links']
             assert tabs(root['second']['second']) == ['invalid']
+        elif stage in ('right', 'left', 'others'):
+            assert tabs(root['first']) == {
+                'right': ['diagrams','invalid'],
+                'left': ['invalid','README'],
+                'others': ['invalid'],
+            }[stage]
+            assert tabs(root['second']) == ['notes and links']
         elif stage == 'merged':
             assert tabs(root['first']) == ['diagrams','invalid']
             assert tabs(root['second']) == ['notes and links']
@@ -62,6 +81,10 @@ start tests/fixtures/invalid.md tests/fixtures/diagrams.md
 check forwarded
 drag 120 145 490 145
 check reordered
+tab_action 290 120
+actual=$(timeout 3 xclip -selection clipboard -o)
+test "$actual" = "$PWD/tests/fixtures/notes and links.md"
+echo "Copied inactive tab path with spaces"
 drag 300 145 1170 425
 drag 290 145 930 845
 drag 640 430 716 430
@@ -75,5 +98,22 @@ cmp "$state" "$state.saved"
 echo "Workspace restored"
 drag 776 527 312 478
 check merged
+"$bin" README.md
+timeout 5 xdotool search --sync --onlyvisible --name 'README.md' >/dev/null
+tab_action 290 150
+for _ in {1..30}; do
+    [[ -s "$XDG_RUNTIME_DIR/opened" ]] && break
+    sleep .1
+done
+test "$(cat "$XDG_RUNTIME_DIR/opened")" = "$PWD/tests/fixtures"
+echo "Opened inactive tab directory"
+tab_action 290 50
+check right
+"$bin" README.md
+timeout 5 xdotool search --sync --onlyvisible --name 'README.md' >/dev/null
+tab_action 290 80
+check left
+tab_action 125 20
+check others
 quit
 TEST

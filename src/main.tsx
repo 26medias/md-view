@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -27,6 +28,8 @@ import {
   openFiles,
   move,
   closeFile,
+  closeTabs,
+  panes,
   resize,
   type Tree,
   type Workspace,
@@ -40,9 +43,10 @@ import {
   type Session,
 } from "./session";
 import { dragTab, dragDivider } from "./drag";
+import { TabMenu, type TabTarget } from "./TabMenu";
 import { Reader } from "./Reader";
 import type { Heading } from "./markdown";
-import icon from "../src-tauri/icons/icon.svg";
+import icon from "../src-tauri/icons/icon.png";
 import "./style.css";
 
 const name = (path: string) => path.split("/").at(-1)!;
@@ -58,6 +62,10 @@ function minimum(t: Tree, axis: "x" | "y"): number {
 function App({ initial }: { initial: Session }) {
   const [session, setSession] = useState(initial);
   const { workspace: w, dark, zoom, outline } = session;
+  const [menu, setMenu] = useState<TabTarget>();
+  const dismissMenu = useCallback(() => setMenu(undefined), []);
+  const menuPane =
+    menu && panes(w.root).find((p) => p.tabs.includes(menu.path));
   const [error, setError] = useState("");
   const [headings, setHeadings] = useState<Heading[]>([]);
   const [find, setFind] = useState(false);
@@ -109,6 +117,7 @@ function App({ initial }: { initial: Session }) {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      dismissMenu();
       switch (e.key.toLowerCase()) {
         case "o":
           choose();
@@ -217,8 +226,9 @@ function App({ initial }: { initial: Session }) {
         key={t.id}
         data-pane={t.id}
         className={focused ? "focused" : ""}
-        onPointerDown={() => {
-          if (!focused) change((w) => ({ ...w, focus: t.id }));
+        onPointerDown={(e) => {
+          if (e.button !== 2 && !focused)
+            change((w) => ({ ...w, focus: t.id }));
         }}
       >
         <div className="tabs">
@@ -239,10 +249,25 @@ function App({ initial }: { initial: Session }) {
                   role="tab"
                   tabIndex={selected ? 0 : -1}
                   aria-selected={selected}
+                  aria-haspopup="menu"
+                  aria-expanded={menu?.path === path}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    const tab = e.currentTarget;
+                    const rect = tab.getBoundingClientRect();
+                    const keyboard = !e.clientX && !e.clientY;
+                    setMenu({
+                      path,
+                      tab,
+                      x: keyboard ? rect.left : e.clientX,
+                      y: keyboard ? rect.bottom : e.clientY,
+                    });
+                  }}
                   title={path}
                   ref={(node) => {
                     if (
                       selected &&
+                      !menu &&
                       node &&
                       !document.body.classList.contains("dragging")
                     ) {
@@ -445,6 +470,15 @@ function App({ initial }: { initial: Session }) {
             Drag a tab to an edge to read files side by side.
           </p>
         </div>
+      )}
+      {menu && menuPane && (
+        <TabMenu
+          target={menu}
+          tabs={menuPane.tabs}
+          dismiss={dismissMenu}
+          report={setError}
+          close={(scope) => change((w) => closeTabs(w, menu.path, scope))}
+        />
       )}
       {error && (
         <button className="toast" role="alert" onClick={() => setError("")}>

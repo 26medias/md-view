@@ -7,7 +7,7 @@
 - [x] Load a local image
 - [ ] Test the keyboard shortcuts
 
-![Book](../../src-tauri/icons/icon.svg)
+<img src="../../src-tauri/icons/icon.png" width="120" alt="Book">
 
 | Shortcut | Action |
 | --- | --- |

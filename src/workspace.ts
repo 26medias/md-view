@@ -144,3 +144,24 @@ export function move(
   };
   return { root: replace(root, target, split), focus: fresh.id };
 }
+
+export type CloseScope = "others" | "right" | "left";
+
+export function closeTabs(
+  w: Workspace,
+  path: string,
+  scope: CloseScope,
+): Workspace {
+  const pane = panes(w.root).find((p) => p.tabs.includes(path));
+  if (!pane) return w;
+  const index = pane.tabs.indexOf(path);
+  const tabs =
+    scope === "others"
+      ? [path]
+      : scope === "right"
+        ? pane.tabs.slice(0, index + 1)
+        : pane.tabs.slice(index);
+  if (tabs.length === pane.tabs.length) return w;
+  const current = tabs.includes(pane.current) ? pane.current : path;
+  return { ...w, root: replace(w.root, pane.id, { ...pane, tabs, current }) };
+}

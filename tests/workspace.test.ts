@@ -4,6 +4,7 @@ import {
   start,
   openFiles,
   closeFile,
+  closeTabs,
   move,
   panes,
   restore,
@@ -55,4 +56,28 @@ test("single tab self-split, stale drops, corrupt sessions", () => {
   assert.equal(move(w, "/a.md", w.focus, "left"), w);
   assert.equal(move(w, "/a.md", "gone", "bottom"), w);
   assert.deepEqual(panes(restore({ root: { kind: "x" } }).root)[0].tabs, []);
+});
+
+test("bulk close targets the clicked tab in its own pane", () => {
+  const w = move(openFiles(initial, ["/d.md"]), "/d.md", first, "right");
+  for (const [side, kept, current] of [
+    ["others", ["/b.md"], "/b.md"],
+    ["right", ["/a.md", "/b.md"], "/b.md"],
+    ["left", ["/b.md", "/c.md"], "/c.md"],
+  ] as const) {
+    const result = closeTabs(w, "/b.md", side);
+    const [left, right] = panes(result.root);
+    assert.deepEqual(left.tabs, kept);
+    assert.equal(left.current, current);
+    assert.deepEqual(right, panes(w.root)[1]);
+    assert.deepEqual(restore(result), result);
+  }
+});
+
+test("bulk close ignores stale targets and sides with no neighbors", () => {
+  assert.equal(closeTabs(initial, "/gone.md", "others"), initial);
+  assert.equal(closeTabs(initial, "/a.md", "left"), initial);
+  assert.equal(closeTabs(initial, "/c.md", "right"), initial);
+  const single = openFiles(start(), ["/a.md"]);
+  assert.equal(closeTabs(single, "/a.md", "others"), single);
 });

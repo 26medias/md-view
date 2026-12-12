@@ -24,6 +24,7 @@ gio open "tests/fixtures/notes and links.md"
 
 ## Reading and arranging files
 
+- Right-click a tab for **Close others**, **Close tabs on the right**, **Close tabs on the left**, **Copy file path** or **Open directory**. The close actions affect only the clicked tab’s pane. Copy uses its full path, including spaces. Open directory opens its parent folder in the default file manager.
 - Drag a tab along the strip to reorder it. A thin line marks the insertion point.
 - Drag a tab over the left, right, top or bottom of a document to split that pane. Drop in the center of another pane to join its tabs. Empty panes disappear.
 - Drag a divider to resize the panes. Double-click it to reset the split. Press Escape to cancel a drag.
@@ -72,4 +73,4 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features -
 npm run test:native
 ```
 
-The native smoke test uses Xvfb, xauth, dbus-run-session, xdotool and Python 3. It isolates the display, D-Bus and session files. It launches the release binary twice, reorders tabs, creates nested splits, resizes a column, restarts, checks the saved layout, then moves a tab between panes. It assumes a 1× GTK scale and the default font metrics. To inspect rendering, open [the diagram fixture](tests/fixtures/diagrams.md) and [the invalid fence](tests/fixtures/invalid.md). The latter should show a warning with the source and leave the rest of the page readable.
+The native smoke test uses Xvfb, xauth, dbus-run-session, xdotool, xclip and Python 3. It isolates the display, D-Bus and session files. It launches the release binary twice, reorders tabs, creates nested splits, resizes a column, restarts, checks the saved layout, then moves a tab between panes. It also checks all three bulk close actions and verifies the clipboard contents and directory passed to a test desktop opener for an inactive tab. It assumes a 1× GTK scale and the default font metrics. To inspect rendering, open [the diagram fixture](tests/fixtures/diagrams.md) and [the invalid fence](tests/fixtures/invalid.md). The latter should show a warning with the source and leave the rest of the page readable.
