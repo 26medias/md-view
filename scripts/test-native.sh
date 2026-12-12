@@ -46,9 +46,12 @@ import json, sys, time
 state, stage = sys.argv[1:]
 for _ in range(60):
     try:
-        root = json.loads(Path(state).read_text())['workspace']['root']
+        session = json.loads(Path(state).read_text())
+        root = session['workspace']['root']
         tabs = lambda p: [Path(t).stem for t in p['tabs']]
-        if stage == 'forwarded':
+        if stage.startswith('zoom-'):
+            assert session['zoom'] == int(stage.split('-')[1])
+        elif stage == 'forwarded':
             assert tabs(root) == ['invalid','diagrams','notes and links']
         elif stage == 'reordered':
             assert tabs(root) == ['diagrams','notes and links','invalid']
@@ -89,6 +92,20 @@ drag 300 145 1170 425
 drag 290 145 930 845
 drag 640 430 716 430
 check split
+# Exercise both input paths while multiple documents and diagrams are visible.
+xdotool mousemove 1056 103 click 1
+check zoom-90
+xdotool key ctrl+minus ctrl+minus ctrl+minus
+check zoom-70
+xdotool key ctrl+0
+check zoom-100
+for _ in {1..20}; do
+    xdotool mousemove 1056 103 click 1 mousemove 1136 103 click 1
+done
+# A stalled web process can leave the last saved zoom at 100. Require a new save.
+xdotool key ctrl+minus
+check zoom-90
+check split
 quit
 cp "$state" "$state.saved"
 start
@@ -96,6 +113,9 @@ timeout 8 xdotool search --sync --onlyvisible --name 'invalid.md' >/dev/null
 sleep .6
 cmp "$state" "$state.saved"
 echo "Workspace restored"
+check zoom-90
+xdotool mousemove 1096 103 click 1
+check zoom-100
 drag 776 527 312 478
 check merged
 "$bin" README.md

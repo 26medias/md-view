@@ -155,16 +155,18 @@ flowchart LR
 - [Renderer](src/markdown.ts) uses markdown-it, Highlight.js and DOMPurify. It loads the diagram engines on demand and displays their SVG output as isolated images.
 - [Session](src/session.ts) queues saves and flushes pending changes on close. Rust replaces the session file atomically. Scroll offsets are in pixels, so changing the pane width can shift the visible paragraph.
 
+When the NVIDIA driver is loaded, md-view uses software rendering in its WebKit view. This prevents a freeze during zoom on affected systems where WebKitGTK runs out of file descriptors. Software rendering can use more CPU when redrawing a page.
+
 ### Memory use
 
 Each pane renders its selected tab. Background tabs keep their file paths and reading positions, so you can keep a collection of documents open without rendering every page at once.
 
 | Reading session | Memory across md-view and WebKit |
 | --- | ---: |
-| [Reading notes](tests/fixtures/notes%20and%20links.md) open in one tab | 293 MiB |
-| [Mermaid and Graphviz](tests/fixtures/diagrams.md) visible in a second tab, notes in the background | 401 MiB |
+| [Reading notes](tests/fixtures/notes%20and%20links.md) open in one tab | 211 MiB |
+| [Mermaid and Graphviz](tests/fixtures/diagrams.md) visible in a second tab, notes in the background | 313 MiB |
 
-These are medians from three fresh launches of the release build on Ubuntu 24.04 with WebKitGTK 2.52.6 under Xvfb. Each sample sums proportional set size (PSS) from `/proc/*/smaps_rollup` for the app and its child processes five seconds after opening the file. The second sample includes both loaded diagram engines. Memory use varies with the document, graphics backend and desktop session.
+These are medians from three fresh launches of the release build on Ubuntu 24.04 with WebKitGTK 2.52.6 under Xvfb with software rendering. Each sample sums proportional set size (PSS) from `/proc/*/smaps_rollup` for the app and its child processes five seconds after opening the file. The second sample includes both loaded diagram engines. Memory use varies with the document, graphics backend and desktop session.
 
 ## Development
 
@@ -185,7 +187,7 @@ cargo test --release --locked --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features --locked -- -D warnings
 ```
 
-The native test runs the release binary on a private X display and D-Bus session. It checks file handoff, tab dragging, nested splits, session restore, clipboard contents and tab menu actions. It expects 1× GTK scaling and default font metrics.
+The native test runs the release binary on a private X display and D-Bus session. It checks file handoff, tab dragging, nested splits, toolbar and keyboard zoom, session restore including zoom level, clipboard contents and tab menu actions. It expects 1× GTK scaling and default font metrics.
 
 ```sh
 sudo apt install xvfb xauth dbus-daemon xdotool xclip python3
