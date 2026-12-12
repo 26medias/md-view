@@ -23,7 +23,7 @@ test -x "$bin" || { echo "Build the release first" >&2; exit 1; }
 start() {
     "$bin" "$@" &
     pid=$!
-    win=$(timeout 50 xdotool search --sync --onlyvisible --class md-view | head -1)
+    win=$(timeout 50 xdotool search --sync --onlyvisible --class '^Io[.]github[.]mdview[.]reader$' | head -1)
     xdotool windowfocus "$win"
 }
 quit() {

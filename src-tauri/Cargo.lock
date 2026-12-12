@@ -2006,6 +2006,7 @@ name = "md-view"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "glib",
  "path-clean",
  "serde_json",
  "tauri",

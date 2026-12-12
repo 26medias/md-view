@@ -154,6 +154,10 @@ async fn save_session(app: AppHandle, session: Value) -> Result<(), String> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let context = tauri::generate_context!();
+    // GTK 3 uses the program name for the Wayland xdg_toplevel app ID.
+    glib::set_prgname(Some(context.config().identifier.as_str()));
+    glib::set_application_name("md-view");
     let initial = documents(env::args().skip(1), &env::current_dir()?);
     tauri::Builder::default()
         .manage(Mutex::new(initial))
@@ -180,7 +184,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             load_session,
             save_session
         ])
-        .run(tauri::generate_context!())?;
+        .run(context)?;
     Ok(())
 }
 
