@@ -20,7 +20,7 @@
   <a href="#shortcuts">Shortcuts</a>
 </p>
 
-![Two files open side by side in md-view. The left pane shows Mermaid and Graphviz diagrams. The right pane shows a checklist, a table and highlighted Rust code.](docs/md-view.png)
+![Dark mode with three tabs, a document outline and a Mermaid example above its rendered flowchart.](docs/dark-mode.png)
 
 ## Why md-view?
 
@@ -72,7 +72,7 @@ npm run tauri build -- --no-bundle
 
 ## Try it
 
-To recreate the first screenshot, open the two sample files from the repository root after installation.
+To try split view after installation, open two sample files from the repository root.
 
 ```sh
 gio open tests/fixtures/diagrams.md
@@ -91,9 +91,17 @@ Drag **notes and links.md** to the right edge of the document. Release when the 
 
 Right-click any tab to **copy its file path**, **open its directory** or close tabs to its left, to its right or on both sides. These actions use the tab you clicked, even when another tab is active. Other panes stay open.
 
-## Reading and diagrams
+## Light and dark modes
 
-![Dark mode with three tabs, a document outline and a Mermaid example above its rendered flowchart.](docs/dark-mode.png)
+Switch themes with the sun or moon in the toolbar. md-view remembers your choice the next time you open it.
+
+| Light mode | Dark mode |
+| :---: | :---: |
+| ![Image Decision Model README and architecture diagram in light mode](docs/reader-light.png) | ![The same README and diagram in dark mode](docs/reader-dark.png) |
+
+Both screenshots show the [Image Decision Model README](https://github.com/26medias/image-decision-model#readme) at 100% zoom.
+
+## Reading and diagrams
 
 Use the outline to jump between headings. Follow a relative Markdown link to open it in a tab. If the path is already open, md-view selects its existing tab.
 
