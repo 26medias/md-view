@@ -47,6 +47,9 @@ export function Reader({
   const [image, setImage] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
+    if (focused && !find) scroller.current?.focus({ preventScroll: true });
+  }, [focused, find]);
+  useLayoutEffect(() => {
     const el = article.current!,
       page = scroller.current!;
     let stopped = false;

@@ -154,6 +154,13 @@ async fn save_session(app: AppHandle, session: Value) -> Result<(), String> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // NVIDIA can leak sync_file descriptors on every WebKit repaint. Select
+    // software rendering before creating the view. Switching it afterwards
+    // can leave WebKitGTK dropping wheel events.
+    if Path::new("/proc/driver/nvidia/version").exists() {
+        // SAFETY: This runs at startup, before GTK or Tauri starts any threads.
+        unsafe { env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1") };
+    }
     let context = tauri::generate_context!();
     // GTK 3 uses the program name for the Wayland xdg_toplevel app ID.
     glib::set_prgname(Some(context.config().identifier.as_str()));
@@ -175,23 +182,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .setup(|app| {
-            // WebKitGTK can leak NVIDIA sync_file descriptors on every repaint
-            // until the web process stops responding. Scope the workaround to this view.
-            if Path::new("/proc/driver/nvidia/version").exists() {
-                let window = app
-                    .get_webview_window("main")
-                    .ok_or("Missing reader window")?;
-                window.with_webview(|webview| {
-                    use webkit2gtk::{HardwareAccelerationPolicy, SettingsExt, WebViewExt};
-                    if let Some(settings) = webview.inner().settings() {
-                        settings
-                            .set_hardware_acceleration_policy(HardwareAccelerationPolicy::Never);
-                    }
-                })?;
-            }
-            Ok(())
-        })
         .invoke_handler(tauri::generate_handler![
             take_files,
             resolve_files,

@@ -51,6 +51,10 @@ for _ in range(60):
         tabs = lambda p: [Path(t).stem for t in p['tabs']]
         if stage.startswith('zoom-'):
             assert session['zoom'] == int(stage.split('-')[1])
+        elif stage in ('wheel-down', 'wheel-up', 'page-down'):
+            offset = session['scroll'][root['current']]
+            assert offset == 0 if stage == 'wheel-up' else offset > 0
+            print(stage, 'offset', offset)
         elif stage == 'forwarded':
             assert tabs(root) == ['invalid','diagrams','notes and links']
         elif stage == 'reordered':
@@ -79,6 +83,19 @@ else:
     sys.exit(f'{stage} failed. Last session {Path(state).read_text()}')
 PY
 }
+# A wheel over the document and Page Down should both work before any click.
+printf 'Paragraph %s.\n\n' {1..100} > "$XDG_RUNTIME_DIR/long.md"
+start "$XDG_RUNTIME_DIR/long.md"
+check zoom-100
+# Resetting zoom saves the current scroll offset without changing the layout.
+xdotool mousemove 640 450 sleep .1 click --repeat 4 5 sleep .5 key ctrl+0
+check wheel-down
+xdotool click --repeat 6 4 sleep .5 key ctrl+0
+check wheel-up
+xdotool key Page_Down sleep .5 key ctrl+0
+check page-down
+quit
+rm "$state"
 start tests/fixtures/invalid.md tests/fixtures/diagrams.md
 "$bin" "tests/fixtures/notes and links.md"
 check forwarded
